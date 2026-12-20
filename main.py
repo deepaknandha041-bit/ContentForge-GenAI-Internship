@@ -1,154 +1,201 @@
-"""Interactive command-line interface for ContentForge."""
+"""Interactive Week 2 command-line interface for ContentForge."""
 
 from __future__ import annotations
 
-from config import SUPPORTED_LENGTHS, SUPPORTED_PLATFORMS, SUPPORTED_TONES
-from generator import CaptionGenerationError, generate_caption
-
-_EXIT_COMMANDS = frozenset({"quit", "exit"})
+from generator import (
+    CaptionGenerationError,
+    compare_tweet_prompting,
+    generate_blog_outline,
+    generate_single_caption,
+    generate_tweet,
+    regenerate_content,
+)
+from history import ContentHistory
+from prompts import SUPPORTED_CAPTION_TONES
 
 _TONE_ALIASES: dict[str, str] = {
-    "1": "casual",
-    "casual": "casual",
-    "2": "professional",
+    "1": "professional",
     "professional": "professional",
+    "2": "friendly",
+    "friendly": "friendly",
     "3": "funny",
     "funny": "funny",
-}
-
-_PLATFORM_ALIASES: dict[str, str] = {
-    "1": "general",
-    "general": "general",
-    "2": "instagram",
-    "instagram": "instagram",
-    "3": "linkedin",
-    "linkedin": "linkedin",
-    "4": "facebook",
-    "facebook": "facebook",
-}
-
-_LENGTH_ALIASES: dict[str, str] = {
-    "1": "short",
-    "short": "short",
-    "2": "medium",
-    "medium": "medium",
-    "3": "long",
-    "long": "long",
+    "4": "motivational",
+    "motivational": "motivational",
+    "casual": "casual",
 }
 
 
-def _prompt_choice(
-    prompt_text: str,
-    aliases: dict[str, str],
-    default: str,
-    valid_options: tuple[str, ...],
-) -> str:
-    """Prompt the user until a valid choice or empty default is entered."""
+def _prompt_non_empty(prompt_text: str, field_name: str) -> str | None:
+    """Prompt until a non-empty value is entered; return None on EOF/interrupt."""
     while True:
-        raw = input(prompt_text).strip().lower()
-        if not raw:
-            return default
-        if raw in aliases:
-            return aliases[raw]
-        options_display = ", ".join(valid_options)
-        print(f"Invalid option '{raw}'. Please choose one of: {options_display}.")
+        raw = input(prompt_text).strip()
+        if raw:
+            return raw
+        print(f"Error: {field_name} cannot be empty. Please try again.")
 
 
-def _prompt_yes_no(prompt_text: str, default: bool = False) -> bool:
-    """Prompt the user for a yes/no response with a default value."""
+def _prompt_caption_tone() -> str:
+    """Prompt the user to select a Week 2 caption tone (defaults to friendly)."""
+    print("\nSelect a tone:")
+    print("  1. Professional")
+    print("  2. Friendly (default)")
+    print("  3. Funny")
+    print("  4. Motivational")
+
     while True:
-        raw = input(prompt_text).strip().lower()
-        if not raw:
-            return default
-        if raw in ("y", "yes"):
-            return True
-        if raw in ("n", "no"):
-            return False
-        print("Please enter 'y' for yes or 'n' for no.")
+        choice = input("Enter tone choice (1-4 or name): ").strip().lower()
+        if not choice:
+            return "friendly"
+        if choice in _TONE_ALIASES:
+            return _TONE_ALIASES[choice]
+        allowed = ", ".join(SUPPORTED_CAPTION_TONES)
+        print(f"Invalid tone '{choice}'. Choose 1-4 or one of: {allowed}.")
 
 
-def _prompt_advanced_options() -> tuple[str, str, bool]:
-    """Collect optional platform, length, and hashtag preferences."""
-    if not _prompt_yes_no("Customize platform, length & hashtags? (y/N): ", default=False):
-        return "general", "medium", True
+def _print_menu() -> None:
+    """Display the main ContentForge Week 2 CLI menu."""
+    print("\n========================================")
+    print("CONTENTFORGE – AI CONTENT GENERATOR")
+    print("========================================")
+    print("1. Generate Caption")
+    print("2. Generate Tweet")
+    print("3. Generate Blog Outline")
+    print("4. View History")
+    print("5. Regenerate Last Content")
+    print("6. Compare Few-Shot Tweet Prompting")
+    print("7. Quit")
 
-    platform = _prompt_choice(
-        "Platform [1] General (default), [2] Instagram, [3] LinkedIn, [4] Facebook: ",
-        _PLATFORM_ALIASES,
-        default="general",
-        valid_options=SUPPORTED_PLATFORMS,
+
+def _handle_caption(history: ContentHistory) -> None:
+    """Generate a caption, print it, and save it to history."""
+    topic = _prompt_non_empty("Enter a topic: ", "Topic")
+    if topic is None:
+        return
+    tone = _prompt_caption_tone()
+
+    print("\nGenerating caption...\n")
+    output = generate_single_caption(topic=topic, tone=tone)
+    print(output)
+    history.add_entry("caption", topic, output)
+
+
+def _handle_tweet(history: ContentHistory) -> None:
+    """Generate a few-shot tweet, print it, and save it to history."""
+    topic = _prompt_non_empty("Enter a topic: ", "Topic")
+    if topic is None:
+        return
+
+    print("\nGenerating tweet...\n")
+    output = generate_tweet(topic=topic, use_few_shot=True)
+    print(output)
+    history.add_entry("tweet", topic, output)
+
+
+def _handle_blog_outline(history: ContentHistory) -> None:
+    """Generate a blog outline, print it, and save it to history."""
+    topic = _prompt_non_empty("Enter a topic: ", "Topic")
+    if topic is None:
+        return
+
+    print("\nGenerating blog outline...\n")
+    output = generate_blog_outline(topic=topic)
+    print(output)
+    history.add_entry("blog_outline", topic, output)
+
+
+def _handle_regenerate(history: ContentHistory) -> None:
+    """Revise the most recent content entry using a user modification instruction."""
+    last_entry = history.get_last_entry()
+    if last_entry is None:
+        print("\nNo content history found. Generate a caption, tweet, or blog outline first.")
+        return
+
+    print("\n--- Last Generated Content ---")
+    print(f"Type : {last_entry['type']}")
+    print(f"Topic: {last_entry['topic']}")
+    print("Output:")
+    print(last_entry["output"])
+    print("------------------------------")
+
+    print("\nExample instructions: Make it shorter | Make it more professional | Use simpler English")
+    instruction = _prompt_non_empty("Enter modification instruction: ", "Modification instruction")
+    if instruction is None:
+        return
+
+    print("\nRegenerating content...\n")
+    updated_output = regenerate_content(
+        content_type=last_entry["type"],
+        topic=last_entry["topic"],
+        previous_output=last_entry["output"],
+        instruction=instruction,
     )
-    length = _prompt_choice(
-        "Length [1] Short, [2] Medium (default), [3] Long: ",
-        _LENGTH_ALIASES,
-        default="medium",
-        valid_options=SUPPORTED_LENGTHS,
-    )
-    include_hashtags = _prompt_yes_no("Include hashtags? (Y/n): ", default=True)
-    return platform, length, include_hashtags
+    print(updated_output)
+    history.add_entry(last_entry["type"], last_entry["topic"], updated_output)
+
+
+def _handle_compare_tweets(history: ContentHistory) -> None:
+    """Generate and display zero-shot vs. few-shot tweets side by side."""
+    topic = _prompt_non_empty("Enter a topic to compare: ", "Topic")
+    if topic is None:
+        return
+
+    print("\nGenerating tweets (without vs. with few-shot examples)...\n")
+    results = compare_tweet_prompting(topic=topic)
+
+    print("--- 1. Tweet WITHOUT Few-Shot Examples (Zero-Shot) ---")
+    print(results["without_few_shot"])
+    print("\n--- 2. Tweet WITH Few-Shot Examples ---")
+    print(results["with_few_shot"])
+
+    history.add_entry("tweet_zero_shot", topic, results["without_few_shot"])
+    history.add_entry("tweet", topic, results["with_few_shot"])
 
 
 def run_cli() -> None:
-    """Run the interactive ContentForge terminal loop."""
-    print("========================================")
-    print("Welcome to ContentForge!")
-    print("Prompt-Powered Social Media Caption Generator")
-    print("========================================")
-    print("Type 'quit' at any time to exit.\n")
+    """Run the interactive Week 2 ContentForge CLI with JSON history persistence."""
+    history = ContentHistory()
+    loaded = history.load_history()
+    if loaded:
+        print(f"Loaded {len(loaded)} saved item(s) from history.json.")
 
-    first_turn = True
+    handlers = {
+        "1": lambda: _handle_caption(history),
+        "2": lambda: _handle_tweet(history),
+        "3": lambda: _handle_blog_outline(history),
+        "4": lambda: history.view_history(),
+        "5": lambda: _handle_regenerate(history),
+        "6": lambda: _handle_compare_tweets(history),
+    }
 
-    while True:
-        prompt_label = (
-            "Enter a topic: "
-            if first_turn
-            else "\nEnter another topic or type 'quit' to exit: "
-        )
+    try:
+        while True:
+            _print_menu()
+            try:
+                choice = input("\nChoose an option (1-7): ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print("\nExiting ContentForge...")
+                break
 
-        try:
-            topic = input(prompt_label).strip()
-        except (EOFError, KeyboardInterrupt):
-            print("\nExiting ContentForge. Goodbye!")
-            break
+            if choice == "7" or choice.lower() in ("quit", "exit"):
+                print("\nSaving history and exiting ContentForge. Goodbye!")
+                break
 
-        if topic.lower() in _EXIT_COMMANDS:
-            print("Thank you for using ContentForge. Goodbye!")
-            break
+            action = handlers.get(choice)
+            if action is None:
+                print(f"Invalid choice '{choice}'. Please enter a number from 1 to 7.")
+                continue
 
-        if not topic:
-            print("Error: Topic cannot be empty. Please enter a valid topic.")
-            first_turn = False
-            continue
-
-        try:
-            tone = _prompt_choice(
-                "Select tone [1] Casual (default), [2] Professional, [3] Funny: ",
-                _TONE_ALIASES,
-                default="casual",
-                valid_options=SUPPORTED_TONES,
-            )
-            platform, length, include_hashtags = _prompt_advanced_options()
-        except (EOFError, KeyboardInterrupt):
-            print("\nExiting ContentForge. Goodbye!")
-            break
-
-        print("\nGenerating captions...\n")
-
-        try:
-            captions = generate_caption(
-                topic=topic,
-                tone=tone,
-                platform=platform,
-                length=length,
-                include_hashtags=include_hashtags,
-            )
-            print(captions)
-        except (ValueError, CaptionGenerationError) as exc:
-            print(f"Error: {exc}")
-        except Exception:
-            print("An unexpected error occurred. Please check your configuration and try again.")
-
-        first_turn = False
+            try:
+                action()
+            except (ValueError, CaptionGenerationError) as exc:
+                print(f"\nError: {exc}")
+            except (EOFError, KeyboardInterrupt):
+                print("\nOperation cancelled. Returning to menu.")
+            except Exception:
+                print("\nAn unexpected error occurred. Please check your configuration and try again.")
+    finally:
+        history.save_history()
 
 
 if __name__ == "__main__":

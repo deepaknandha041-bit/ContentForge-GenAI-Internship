@@ -23,7 +23,13 @@ PROVIDER_ENV_VARS: dict[str, str] = {
     "groq": "GROQ_API_KEY",
 }
 
-SUPPORTED_TONES: tuple[str, ...] = ("casual", "professional", "funny")
+SUPPORTED_TONES: tuple[str, ...] = (
+    "casual",
+    "professional",
+    "friendly",
+    "funny",
+    "motivational",
+)
 SUPPORTED_PLATFORMS: tuple[str, ...] = ("general", "instagram", "linkedin", "facebook")
 SUPPORTED_LENGTHS: tuple[str, ...] = ("short", "medium", "long")
 

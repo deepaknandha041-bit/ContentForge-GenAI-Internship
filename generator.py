@@ -1,4 +1,4 @@
-"""LLM caption generation engine for ContentForge."""
+"""LLM content generation engine for ContentForge (Week 1 + Week 2)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Callable
 from google import genai
 from google.genai import errors, types
 
+import prompts
 from config import (
     ConfigurationError,
     DEFAULT_PROVIDER,
@@ -20,7 +21,9 @@ from config import (
 TONE_GUIDELINES: dict[str, str] = {
     "casual": "Friendly, warm, conversational, and relatable for everyday readers.",
     "professional": "Polished, insightful, credible, and tailored for industry peers.",
+    "friendly": "Warm, approachable, conversational, and relatable for everyday readers.",
     "funny": "Clever, playful, and witty with tasteful humor that still stays on topic.",
+    "motivational": "Inspiring, uplifting, action-oriented, and encouraging.",
 }
 
 PLATFORM_GUIDELINES: dict[str, str] = {
@@ -36,7 +39,7 @@ LENGTH_GUIDELINES: dict[str, str] = {
     "long": "Detailed and story-driven (3 to 5 sentences per caption).",
 }
 
-_SYSTEM_INSTRUCTION = (
+_WEEK1_SYSTEM_INSTRUCTION = (
     "You are an expert social media copywriter. Always follow the requested "
     "tone, platform style, length, and output format precisely. Never include "
     "preambles, disclaimers, or extra commentary outside the three captions."
@@ -44,7 +47,7 @@ _SYSTEM_INSTRUCTION = (
 
 
 class CaptionGenerationError(Exception):
-    """Raised when caption generation fails due to config, network, or API issues."""
+    """Raised when content generation fails due to config, network, or API issues."""
 
 
 def _validate_choice(value: str, allowed: tuple[str, ...], label: str) -> str:
@@ -65,7 +68,7 @@ def build_caption_prompt(
     length: str = "medium",
     include_hashtags: bool = True,
 ) -> str:
-    """Build a structured prompt instructing the LLM to return 3 unique captions."""
+    """Build a structured Week 1 prompt instructing the LLM to return 3 unique captions."""
     hashtag_rule = (
         "Include 3 to 5 relevant hashtags at the end of each caption."
         if include_hashtags
@@ -123,7 +126,12 @@ def _classify_client_error(exc: errors.ClientError, model: str) -> str:
     return f"Gemini API rejected the request (status {code or 'unknown'}). Please try again."
 
 
-def _generate_with_gemini(prompt: str, api_key: str, model: str) -> str:
+def _generate_with_gemini(
+    prompt: str,
+    api_key: str,
+    model: str,
+    system_instruction: str = prompts.SYSTEM_PROMPT,
+) -> str:
     """Send a prompt to Google Gemini using the official google-genai SDK."""
     try:
         client = genai.Client(api_key=api_key)
@@ -132,7 +140,7 @@ def _generate_with_gemini(prompt: str, api_key: str, model: str) -> str:
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.8,
-                system_instruction=_SYSTEM_INSTRUCTION,
+                system_instruction=system_instruction,
             ),
         )
     except errors.ClientError as exc:
@@ -143,7 +151,7 @@ def _generate_with_gemini(prompt: str, api_key: str, model: str) -> str:
         ) from exc
     except errors.APIError as exc:
         raise CaptionGenerationError(
-            "An unexpected Gemini API error occurred while generating captions."
+            "An unexpected Gemini API error occurred while generating content."
         ) from exc
     except (OSError, ConnectionError, TimeoutError) as exc:
         raise CaptionGenerationError(
@@ -167,7 +175,7 @@ def _generate_with_gemini(prompt: str, api_key: str, model: str) -> str:
     return text
 
 
-ProviderHandler = Callable[[str, str, str], str]
+ProviderHandler = Callable[[str, str, str, str], str]
 
 # Provider registry for modular multi-LLM support (e.g., adding Groq later).
 _PROVIDER_HANDLERS: dict[str, ProviderHandler] = {
@@ -175,39 +183,12 @@ _PROVIDER_HANDLERS: dict[str, ProviderHandler] = {
 }
 
 
-def generate_caption(
-    topic: str,
-    tone: str = "casual",
-    platform: str = "general",
-    length: str = "medium",
-    include_hashtags: bool = True,
+def _run_prompt(
+    prompt: str,
     provider: str = DEFAULT_PROVIDER,
+    system_instruction: str = prompts.SYSTEM_PROMPT,
 ) -> str:
-    """Validate inputs, build a prompt, and generate 3 unique social media captions.
-
-    Args:
-        topic: Subject to generate captions about (must be non-empty).
-        tone: Writing style ('casual', 'professional', or 'funny').
-        platform: Target platform ('general', 'instagram', 'linkedin', or 'facebook').
-        length: Target caption length ('short', 'medium', or 'long').
-        include_hashtags: Whether to include topic-relevant hashtags.
-        provider: LLM backend name (currently 'gemini'; extensible for 'groq').
-
-    Returns:
-        Formatted text containing Caption 1, Caption 2, and Caption 3.
-
-    Raises:
-        ValueError: If topic or options are invalid.
-        CaptionGenerationError: If configuration, network, or API calls fail.
-    """
-    if not isinstance(topic, str) or not topic.strip():
-        raise ValueError("Topic cannot be empty. Please enter a valid topic.")
-
-    clean_topic = topic.strip()
-    normalized_tone = _validate_choice(tone, SUPPORTED_TONES, "Tone")
-    normalized_platform = _validate_choice(platform, SUPPORTED_PLATFORMS, "Platform")
-    normalized_length = _validate_choice(length, SUPPORTED_LENGTHS, "Length")
-
+    """Shared helper that resolves config, validates provider, and runs the prompt."""
     normalized_provider = provider.strip().lower()
     handler = _PROVIDER_HANDLERS.get(normalized_provider)
     if handler is None:
@@ -222,6 +203,38 @@ def generate_caption(
     except ConfigurationError as exc:
         raise CaptionGenerationError(str(exc)) from exc
 
+    return handler(prompt, api_key, model, system_instruction)
+
+
+def generate_caption(
+    topic: str,
+    tone: str = "casual",
+    platform: str = "general",
+    length: str = "medium",
+    include_hashtags: bool = True,
+    provider: str = DEFAULT_PROVIDER,
+) -> str:
+    """Week 1 compatible function: generate 3 unique social media captions.
+
+    Args:
+        topic: Subject to generate captions about (must be non-empty).
+        tone: Writing style ('casual', 'professional', 'friendly', 'funny', or 'motivational').
+        platform: Target platform ('general', 'instagram', 'linkedin', or 'facebook').
+        length: Target caption length ('short', 'medium', or 'long').
+        include_hashtags: Whether to include topic-relevant hashtags.
+        provider: LLM backend name (currently 'gemini'; extensible for 'groq').
+
+    Returns:
+        Formatted text containing Caption 1, Caption 2, and Caption 3.
+    """
+    if not isinstance(topic, str) or not topic.strip():
+        raise ValueError("Topic cannot be empty. Please enter a valid topic.")
+
+    clean_topic = topic.strip()
+    normalized_tone = _validate_choice(tone, SUPPORTED_TONES, "Tone")
+    normalized_platform = _validate_choice(platform, SUPPORTED_PLATFORMS, "Platform")
+    normalized_length = _validate_choice(length, SUPPORTED_LENGTHS, "Length")
+
     prompt = build_caption_prompt(
         topic=clean_topic,
         tone=normalized_tone,
@@ -230,4 +243,65 @@ def generate_caption(
         include_hashtags=include_hashtags,
     )
 
-    return handler(prompt, api_key, model)
+    return _run_prompt(
+        prompt,
+        provider=provider,
+        system_instruction=_WEEK1_SYSTEM_INSTRUCTION,
+    )
+
+
+def generate_single_caption(
+    topic: str,
+    tone: str = "friendly",
+    provider: str = DEFAULT_PROVIDER,
+) -> str:
+    """Generate a single social media caption using Week 2 prompt templates."""
+    prompt = prompts.caption(topic, tone)
+    return _run_prompt(prompt, provider=provider)
+
+
+def generate_tweet(
+    topic: str,
+    use_few_shot: bool = True,
+    provider: str = DEFAULT_PROVIDER,
+) -> str:
+    """Generate a Twitter/X post using either few-shot or zero-shot prompting."""
+    prompt = prompts.tweet(topic, use_few_shot=use_few_shot)
+    return _run_prompt(prompt, provider=provider)
+
+
+def compare_tweet_prompting(
+    topic: str,
+    provider: str = DEFAULT_PROVIDER,
+) -> dict[str, str]:
+    """Generate both zero-shot and few-shot tweets for side-by-side comparison."""
+    return {
+        "without_few_shot": generate_tweet(topic, use_few_shot=False, provider=provider),
+        "with_few_shot": generate_tweet(topic, use_few_shot=True, provider=provider),
+    }
+
+
+def generate_blog_outline(
+    topic: str,
+    provider: str = DEFAULT_PROVIDER,
+) -> str:
+    """Generate a blog title and 4–6 numbered section headings with descriptions."""
+    prompt = prompts.blog_outline(topic)
+    return _run_prompt(prompt, provider=provider)
+
+
+def regenerate_content(
+    content_type: str,
+    topic: str,
+    previous_output: str,
+    instruction: str,
+    provider: str = DEFAULT_PROVIDER,
+) -> str:
+    """Regenerate previous content using a user-supplied modification instruction."""
+    prompt = prompts.regenerate(
+        content_type=content_type,
+        topic=topic,
+        previous_output=previous_output,
+        instruction=instruction,
+    )
+    return _run_prompt(prompt, provider=provider)
