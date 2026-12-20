@@ -1,6 +1,6 @@
 # ContentForge: Prompt-Powered Content Generator
 
-An interactive Python CLI application built during the **SkillMe Generative AI Internship (Weeks 1 & 2)** that uses the **Google Gemini API** (`google-genai` SDK) and reusable prompt templates to generate social media captions, Twitter/X posts, and structured blog outlines.
+An interactive Python CLI application built during the **SkillMe Generative AI Internship (Weeks 1, 2 & 3)** that uses the **Google Gemini API** (`google-genai` SDK), reusable prompt templates, and structured JSON generation to create captions, tweets, blog outlines, and automated 7-day content calendars.
 
 - **GitHub Repository:** https://github.com/deepaknandha041-bit/ContentForge-GenAI-Internship
 
@@ -8,11 +8,10 @@ An interactive Python CLI application built during the **SkillMe Generative AI I
 
 ## Project Introduction
 
-ContentForge started in Week 1 as a modular Gemini-powered social media caption generator. In **Week 2**, it expanded into a multi-format content assistant with:
-- A consistent system prompt and plain-Python reusable prompt templates (`prompts.py`).
-- Few-shot prompting for consistent Twitter/X formatting, plus a zero-shot vs. few-shot comparison tool.
-- In-memory content history (`history.py`) with persistent `history.json` storage across restarts.
-- Interactive content regeneration using follow-up modification instructions.
+ContentForge grew across three internship milestones:
+- **Week 1:** Built a secure, modular Gemini CLI for generating unique social media captions.
+- **Week 2:** Added reusable prompt templates (`prompts.py`), few-shot prompting, zero-shot vs. few-shot comparison, content history with `history.json`, and interactive regeneration.
+- **Week 3:** Upgraded ContentForge with **structured JSON output**, strict schema validation (`parse_and_validate`), an automatic retry loop (up to 2 retries), one-shot **7-day content calendar generation**, `calendar.json` persistence, a formatted terminal calendar table, and single-day calendar regeneration.
 
 ---
 
@@ -21,18 +20,25 @@ ContentForge started in Week 1 as a modular Gemini-powered social media caption 
 ### Week 1 Features
 - Secure `GEMINI_API_KEY` loading from `.env` using `python-dotenv`.
 - Integration with Google's official `google-genai` SDK (`gemini-2.5-flash`).
-- Backward-compatible `generate_caption()` function generating 3 unique captions with tone, platform, length, and hashtag options.
+- Backward-compatible `generate_caption()` generating 3 unique captions with tone, platform, length, and hashtag options.
 - Modular provider registry (`_PROVIDER_HANDLERS`) ready for future LLM providers such as Groq.
 - Graceful error handling for invalid API keys, quota limits, server issues, network errors, and empty inputs.
 
 ### Week 2 Features
-- **3 Content Types**: Generate **Social Media Captions**, **Twitter/X Posts**, and **Blog Outlines**.
-- **Consistent System Prompt**: Guides tone, formatting, and relevance across all generation modes.
-- **Parameterized Caption Tones**: Supports **Professional**, **Friendly**, **Funny**, and **Motivational** tones (plus Week 1's **Casual**).
-- **Few-Shot Tweet Prompting & Comparison**: Includes 2 concrete topic/tweet examples and lets you compare zero-shot vs. few-shot tweets side by side.
-- **Content History (`ContentHistory`)**: Tracks `type`, `topic`, `output`, and `timestamp` for every generated item.
-- **JSON Persistence (`history.json`)**: Loads saved entries at startup and saves updates on exit.
-- **Regenerate Last Content**: Revises the latest output using custom instructions (such as *"Make it shorter"* or *"Use simpler English"*) and saves the revision as a new history entry.
+- **3 Core Content Types:** Generate **Social Media Captions**, **Twitter/X Posts**, and **Blog Outlines**.
+- **Consistent System Prompt & Reusable Templates (`prompts.py`):** Plain-Python prompt functions with Professional, Friendly, Funny, and Motivational tones.
+- **Few-Shot Tweet Prompting & Comparison:** Includes 2 concrete topic/tweet examples and side-by-side Zero-Shot vs. Few-Shot comparison.
+- **Content History & JSON Persistence (`history.py` & `history.json`):** Stores `type`, `topic`, `output`, and `timestamp` across restarts.
+- **Regenerate Last Content:** Revises the latest entry using custom instructions (e.g., *"Make it shorter"*) and saves the update as a new history item.
+
+### Week 3 Features
+- **Structured 5-Field JSON Schema:** Every calendar entry follows `day`, `type`, `topic`, `text`, and `hashtags`.
+- **Single-Request Weekly Calendar (`generate_calendar`):** Generates a full 7-day content calendar in one Gemini API call using structured JSON instructions and an exact JSON example.
+- **JSON Parsing & Schema Validation (`parse_and_validate`):** Strips accidental markdown code fences (```` ```json ... ``` ````), parses with `json.loads()`, checks array structure, validates non-empty strings for `day`/`type`/`topic`/`text`, and checks `hashtags` is a list of strings.
+- **Automatic Retry Mechanism (Max 2 Retries):** Captures validation errors, sends the invalid model output + error back to Gemini to request corrected JSON, and stops cleanly after 2 retries if still invalid.
+- **Calendar Persistence (`calendar_storage.py` & `calendar.json`):** `save_calendar()` and `load_calendar()` store and reload the weekly calendar in UTF-8 JSON across restarts.
+- **Formatted Terminal Table (`View Calendar`):** Displays Day, Type, Topic, Generated Text, and Hashtags in an aligned terminal table and handles missing calendars gracefully.
+- **Regenerate One Day (`regenerate_day`):** Updates only the chosen day (with optional modification instructions) while keeping all other days unchanged.
 
 ---
 
@@ -42,7 +48,7 @@ ContentForge started in Week 1 as a modular Gemini-powered social media caption 
 - **Google Gemini API** (`gemini-2.5-flash`)
 - **Official Google GenAI Python SDK** (`google-genai`)
 - **python-dotenv**
-- **Python Built-in Modules**: `json`, `datetime`, `pathlib`, `os`
+- **Python Built-in Modules:** `json`, `re`, `datetime`, `pathlib`, `shutil`, `textwrap`, `os`
 - **Git & GitHub**
 - **VS Code**
 
@@ -53,12 +59,15 @@ ContentForge started in Week 1 as a modular Gemini-powered social media caption 
 ```text
 ContentForge-GenAI-Internship/
 │
-├── main.py                # Week 2 interactive 7-option CLI menu & persistence loop
-├── generator.py           # Gemini API engine, Week 1 + Week 2 generators, error handling
-├── prompts.py             # System prompt and reusable prompt template functions
-├── history.py             # ContentHistory class for in-memory list + JSON persistence
-├── history.json           # Saved content history across application restarts
-├── config.py              # Environment variable loading (.env), validation, model config
+├── main.py                # Interactive 10-option CLI menu (Weeks 1, 2 & 3)
+├── generator.py           # Gemini API engine, shared run_prompt(), Week 1 & 2 generators
+├── prompts.py             # System prompts, Week 2 templates, and Week 3 JSON prompts
+├── history.py             # ContentHistory class for in-memory list + history.json persistence
+├── history.json           # Saved Week 2 content history across restarts
+├── calendar_generator.py  # Weekly calendar generation, JSON validation, retries & day regen
+├── calendar_storage.py    # save_calendar(), load_calendar(), and terminal table formatting
+├── calendar.json          # Saved 7-day structured content calendar (created after generation)
+├── config.py              # Environment loading (.env), key validation, model config
 ├── requirements.txt       # Python dependencies (google-genai, python-dotenv)
 ├── README.md              # Project documentation
 ├── .env                   # Local secret API key (ignored by Git)
@@ -128,7 +137,7 @@ ContentForge-GenAI-Internship/
 
 ---
 
-## How to Execute the Application
+## How to Run the Project
 
 With your virtual environment active (or using `.\venv\Scripts\python.exe` on Windows), run:
 
@@ -136,11 +145,7 @@ With your virtual environment active (or using `.\venv\Scripts\python.exe` on Wi
 python main.py
 ```
 
----
-
-## CLI Menu Explanation
-
-When `main.py` starts, it loads existing history from `history.json` and displays:
+### CLI Menu Options
 
 ```text
 ========================================
@@ -152,65 +157,50 @@ CONTENTFORGE – AI CONTENT GENERATOR
 4. View History
 5. Regenerate Last Content
 6. Compare Few-Shot Tweet Prompting
-7. Quit
+7. Generate Weekly Content Calendar
+8. View Calendar
+9. Regenerate One Calendar Day
+10. Quit
 ```
 
-- **1. Generate Caption**: Prompts for a topic and tone (`Professional`, `Friendly`, `Funny`, or `Motivational`) and saves the caption to history.
-- **2. Generate Tweet**: Generates a Twitter/X post using the few-shot prompt template and saves it to history.
-- **3. Generate Blog Outline**: Generates a blog title with 4–6 numbered headings and one-line descriptions.
-- **4. View History**: Prints all stored entries from memory/JSON with timestamps, types, and topics.
-- **5. Regenerate Last Content**: Shows the latest entry, accepts a modification instruction (e.g., *"Make it shorter"*), generates a revised version, and stores it as a new history entry.
-- **6. Compare Few-Shot Tweet Prompting**: Generates one tweet without examples (zero-shot) and one with few-shot examples side by side.
-- **7. Quit**: Saves all history entries to `history.json` and exits cleanly.
+---
+
+## How to Generate and View a Weekly Calendar (Week 3)
+
+1. Start the application (`.\venv\Scripts\python.exe main.py`).
+2. Choose **`7`** (`Generate Weekly Content Calendar`).
+3. Pick how to enter your topics:
+   - **`1`**: Enter 7 topics one day at a time (`Monday` through `Sunday`).
+   - **`2`**: Enter comma-separated topics.
+   - **`3`**: Use the 7 built-in AI sample topics (`Artificial Intelligence in Education`, `Generative AI in Healthcare`, `Machine Learning for Beginners`, `AI Agents`, `Responsible AI`, `Future of Robotics`, `Data Science Careers`).
+4. ContentForge sends one structured JSON request to Gemini, validates all 7 items with `parse_and_validate()` (automatically retrying up to 2 times if the JSON needs repair), saves the result to `calendar.json`, and displays the formatted table.
+5. Choose **`8`** (`View Calendar`) anytime—even after restarting the app—to load `calendar.json` and view the formatted table.
+6. Choose **`9`** (`Regenerate One Calendar Day`) to update a single day (for example `Wednesday`) with an optional instruction while leaving the other 6 days untouched.
 
 ---
 
-## How Week 2 Features Work
+## Example JSON Output (`calendar.json`)
 
-### Prompt Templates (`prompts.py`)
-All prompt templates are implemented as plain Python functions returning formatted strings without external templating frameworks:
-- `SYSTEM_PROMPT`: Keeps the assistant focused, concise, and platform-appropriate.
-- `caption(topic, tone)`: Inserts tone guidelines (`professional`, `friendly`, `funny`, `motivational`, `casual`) and formatting rules.
-- `tweet(topic, use_few_shot=True)`: Builds a Twitter/X prompt under 280 characters with optional few-shot examples.
-- `blog_outline(topic)`: Enforces a `Title:` followed by 4–6 numbered `Heading - One-line description` lines.
-- `regenerate(content_type, topic, previous_output, instruction)`: Combines prior output with the user's revision instruction.
+Every item stored in `calendar.json` matches this exact 5-field schema:
 
-### Few-Shot Prompting
-Inside `prompts.tweet()`, two `(Example topic, Example tweet)` pairs teach the model the expected punchy two-sentence rhythm, character limit, and hashtag placement. Using Menu Option **6**, ContentForge runs both `use_few_shot=False` and `use_few_shot=True` on the same topic so differences in format and consistency are immediately visible.
-
-### Content History & JSON Persistence (`history.py` & `history.json`)
-`ContentHistory` stores entries in `self.entries` (a Python `list` of dictionaries with `type`, `topic`, `output`, and `timestamp` via `datetime.now()`).
-- On startup, `load_history()` reads `history.json` and safely recovers with an empty list if the file is missing or contains invalid JSON.
-- On exit (including `Ctrl+C`), `save_history()` writes all entries in UTF-8 JSON format so previous runs remain available after restarting.
-
-### Regeneration
-`generator.regenerate_content()` sends the most recent history entry's type, topic, output, and the user's modification instruction (such as *"Make it shorter"*) back to Gemini, displaying the updated result and preserving both versions in history.
-
----
-
-## Sample Outputs (Topic: `Artificial Intelligence in Education`)
-
-### 1. Caption (Motivational)
-> Artificial Intelligence isn't here to replace the classroom; it's here to unlock every student's limitless potential by making learning truly personal. Let's embrace these incredible tools to spark curiosity, build confidence, and shape a brighter future for education. The future of learning is bright—let's step into it together!
->
-> `#EdTech #AIinEducation #FutureOfLearning #Inspiration`
-
-### 2. Tweet (Few-Shot)
-> AI won't replace teachers, but teachers using AI will replace those who don't. Use it to generate quizzes, simplify complex topics, and get your evenings back. `#EdTech #ArtificialIntelligence`
-
-### 3. Blog Outline
-> **Title:** Beyond the Blackboard: How Artificial Intelligence is Revolutionizing Education
->
-> 1. Personalized Learning Paths - Tailoring educational content to fit the unique pace, skill level, and learning style of every individual student.
-> 2. Automating Administrative Tasks - Reducing the burden of grading, attendance tracking, and scheduling so teachers can focus more on student interaction.
-> 3. Intelligent Tutoring Systems - Providing students with 24/7 access to AI-driven virtual tutors that offer instant feedback and customized support.
-> 4. Data-Driven Student Insights - Utilizing predictive analytics to identify struggling learners early and implement proactive interventions.
-> 5. The Future of Accessible Education - Breaking down language barriers and assisting students with disabilities through advanced speech-to-text and translation tools.
-
-### 4. Few-Shot Comparison & Regeneration
-- **Without Few-Shot (Zero-Shot):** Added an emoji and extra blank lines (`"AI isn’t here to replace teachers—it’s here to give them superpowers. 🚀 ..."`).
-- **With Few-Shot:** Followed the exact compact two-sentence + two-hashtag structure of the examples (`"AI won’t replace teachers, but teachers using AI will replace those who don't. Use it to automate grading and draft lesson plans so you can focus on human connection. #EdTech #ArtificialIntelligence"`).
-- **Regenerated (`"Make it shorter"`):** Tightened the wording to `"AI won’t replace teachers, but teachers who use AI will replace those who don’t. Use it to grade papers and plan lessons so you can focus on your students. #EdTech #ArtificialIntelligence"`.
+```json
+[
+  {
+    "day": "Monday",
+    "type": "caption",
+    "topic": "Artificial Intelligence in Education",
+    "text": "AI is helping teachers personalize lessons so every student can learn at their own pace.",
+    "hashtags": ["#AIinEducation", "#EdTech", "#FutureOfLearning"]
+  },
+  {
+    "day": "Tuesday",
+    "type": "tweet",
+    "topic": "Generative AI in Healthcare",
+    "text": "From faster medical summaries to smarter diagnostics, Generative AI is giving clinicians more time with patients.",
+    "hashtags": ["#HealthTech", "#GenerativeAI"]
+  }
+]
+```
 
 ---
 
@@ -242,5 +232,5 @@ Inside `prompts.tweet()`, two `(Example topic, Example tweet)` pairs teach the m
 ## Author
 
 - **Name:** Deepak A
-- **Program:** Generative AI Internship — Weeks 1 & 2 (SkillMe)
+- **Program:** Generative AI Internship — Weeks 1, 2 & 3 (SkillMe)
 - **GitHub:** https://github.com/deepaknandha041-bit

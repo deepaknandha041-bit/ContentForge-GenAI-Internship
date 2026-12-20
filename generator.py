@@ -131,6 +131,7 @@ def _generate_with_gemini(
     api_key: str,
     model: str,
     system_instruction: str = prompts.SYSTEM_PROMPT,
+    temperature: float = 0.8,
 ) -> str:
     """Send a prompt to Google Gemini using the official google-genai SDK."""
     try:
@@ -139,7 +140,7 @@ def _generate_with_gemini(
             model=model,
             contents=prompt,
             config=types.GenerateContentConfig(
-                temperature=0.8,
+                temperature=temperature,
                 system_instruction=system_instruction,
             ),
         )
@@ -175,7 +176,7 @@ def _generate_with_gemini(
     return text
 
 
-ProviderHandler = Callable[[str, str, str, str], str]
+ProviderHandler = Callable[[str, str, str, str, float], str]
 
 # Provider registry for modular multi-LLM support (e.g., adding Groq later).
 _PROVIDER_HANDLERS: dict[str, ProviderHandler] = {
@@ -183,12 +184,13 @@ _PROVIDER_HANDLERS: dict[str, ProviderHandler] = {
 }
 
 
-def _run_prompt(
+def run_prompt(
     prompt: str,
     provider: str = DEFAULT_PROVIDER,
     system_instruction: str = prompts.SYSTEM_PROMPT,
+    temperature: float = 0.8,
 ) -> str:
-    """Shared helper that resolves config, validates provider, and runs the prompt."""
+    """Resolve provider config, validate credentials, and run a prompt against the LLM."""
     normalized_provider = provider.strip().lower()
     handler = _PROVIDER_HANDLERS.get(normalized_provider)
     if handler is None:
@@ -203,7 +205,10 @@ def _run_prompt(
     except ConfigurationError as exc:
         raise CaptionGenerationError(str(exc)) from exc
 
-    return handler(prompt, api_key, model, system_instruction)
+    return handler(prompt, api_key, model, system_instruction, temperature)
+
+
+_run_prompt = run_prompt
 
 
 def generate_caption(

@@ -1,4 +1,4 @@
-"""Reusable prompt templates for ContentForge (Week 2)."""
+"""Reusable prompt templates for ContentForge (Week 2 + Week 3)."""
 
 from __future__ import annotations
 
@@ -162,6 +162,156 @@ def regenerate(
     )
 
 
+STRUCTURED_JSON_RULE = (
+    "Respond with only valid JSON matching the provided schema. "
+    "Do not include markdown code fences, explanations, or additional text."
+)
+
+CALENDAR_SYSTEM_PROMPT = (
+    "You are a social media content strategist. "
+    f"{STRUCTURED_JSON_RULE}"
+)
+
+DEFAULT_CALENDAR_DAYS: tuple[str, ...] = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+
+SAMPLE_WEEKLY_TOPICS: tuple[str, ...] = (
+    "Artificial Intelligence in Education",
+    "Generative AI in Healthcare",
+    "Machine Learning for Beginners",
+    "AI Agents",
+    "Responsible AI",
+    "Future of Robotics",
+    "Data Science Careers",
+)
+
+_CALENDAR_SCHEMA_BLOCK = (
+    "Required JSON schema (an array of objects, each with these exact 5 keys):\n"
+    '- "day": non-empty string (day of the week)\n'
+    '- "type": non-empty string (e.g., "caption", "tweet", or "post")\n'
+    '- "topic": non-empty string (topic for that day)\n'
+    '- "text": non-empty string (engaging social media content ready to publish)\n'
+    '- "hashtags": JSON array of 2 to 4 relevant hashtag strings (e.g., ["#AI", "#GenerativeAI"])\n\n'
+    "Exact JSON example:\n"
+    "[\n"
+    "  {\n"
+    '    "day": "Monday",\n'
+    '    "type": "caption",\n'
+    '    "topic": "Artificial Intelligence",\n'
+    '    "text": "Your generated social media content",\n'
+    '    "hashtags": ["#AI", "#GenerativeAI"]\n'
+    "  }\n"
+    "]"
+)
+
+
+def weekly_calendar(topics: list[str], days: list[str]) -> str:
+    """Build a structured JSON prompt to generate a multi-day content calendar in one request."""
+    if not isinstance(topics, (list, tuple)) or not topics:
+        raise ValueError("Topics list cannot be empty.")
+    if not isinstance(days, (list, tuple)) or not days:
+        raise ValueError("Days list cannot be empty.")
+
+    clean_topics = [_clean_topic(topic) for topic in topics]
+    clean_days = []
+    for day in days:
+        if not isinstance(day, str) or not day.strip():
+            raise ValueError("Each day must be a non-empty string.")
+        clean_days.append(day.strip())
+
+    schedule_lines = []
+    for index, day in enumerate(clean_days):
+        assigned_topic = clean_topics[index % len(clean_topics)]
+        schedule_lines.append(f"- {day}: {assigned_topic}")
+    schedule_text = "\n".join(schedule_lines)
+
+    return (
+        f"Generate a {len(clean_days)}-day social media content calendar with one JSON "
+        "object for each day listed below.\n\n"
+        f"{STRUCTURED_JSON_RULE}\n\n"
+        f"{_CALENDAR_SCHEMA_BLOCK}\n\n"
+        "Schedule to generate (keep the exact day names and assigned topics):\n"
+        f"{schedule_text}\n\n"
+        "Guidelines:\n"
+        f"- Return a JSON array with exactly {len(clean_days)} objects in the same day order.\n"
+        '- Vary content "type" across days (for example: "caption", "tweet", "post").\n'
+        "- Write concise, engaging, platform-ready text tailored to each day's topic.\n"
+        "- Include 2 to 4 relevant hashtags as strings inside \"hashtags\"."
+    )
+
+
+def calendar_day_regeneration(
+    day: str,
+    topic: str,
+    previous_item: dict | None = None,
+    instruction: str = "",
+) -> str:
+    """Build a structured JSON prompt to regenerate a single calendar day."""
+    if not isinstance(day, str) or not day.strip():
+        raise ValueError("Day cannot be empty.")
+    clean_day = day.strip()
+    clean_topic = _clean_topic(topic)
+
+    previous_block = ""
+    if isinstance(previous_item, dict) and previous_item.get("text"):
+        previous_block = (
+            "\nPrevious entry for reference (write a fresh, improved alternative):\n"
+            f"- Type: {previous_item.get('type', 'caption')}\n"
+            f"- Text: {previous_item.get('text', '')}\n"
+        )
+
+    instruction_block = (
+        f"\nAdditional user instruction: {instruction.strip()}\n"
+        if isinstance(instruction, str) and instruction.strip()
+        else ""
+    )
+
+    return (
+        f'Regenerate the social media calendar entry for "{clean_day}" '
+        f'about "{clean_topic}".\n\n'
+        f"{STRUCTURED_JSON_RULE}\n\n"
+        f"{_CALENDAR_SCHEMA_BLOCK}\n"
+        f"{previous_block}"
+        f"{instruction_block}\n"
+        "Requirements:\n"
+        "- Return a JSON array containing exactly 1 object matching the schema above.\n"
+        f'- Set "day" to "{clean_day}" and "topic" to "{clean_topic}".'
+    )
+
+
+def fix_invalid_json(
+    previous_response: str,
+    error_message: str,
+    expected_count: int | None = None,
+) -> str:
+    """Build a retry prompt asking Gemini to repair invalid or non-matching JSON."""
+    count_rule = (
+        f"- The JSON array must contain exactly {expected_count} object(s).\n"
+        if expected_count is not None
+        else ""
+    )
+
+    return (
+        "Your previous response failed JSON parsing or schema validation.\n\n"
+        f"{STRUCTURED_JSON_RULE}\n\n"
+        f"Validation error:\n{error_message}\n\n"
+        "Previous invalid response:\n"
+        f"{previous_response}\n\n"
+        f"{_CALENDAR_SCHEMA_BLOCK}\n\n"
+        "Fix all issues and return ONLY the corrected valid JSON array.\n"
+        f"{count_rule}"
+        "- Ensure every item has non-empty string values for day, type, topic, text, "
+        "and a JSON list of strings for hashtags."
+    )
+
+
 if __name__ == "__main__":
     sample_topic = "Artificial Intelligence in Education"
     print("=== SYSTEM PROMPT ===")
@@ -172,4 +322,6 @@ if __name__ == "__main__":
     print(tweet(sample_topic))
     print("\n=== BLOG OUTLINE PROMPT ===")
     print(blog_outline(sample_topic))
+    print("\n=== WEEKLY CALENDAR PROMPT ===")
+    print(weekly_calendar([sample_topic, "AI Agents"], ["Monday", "Tuesday"]))
 
