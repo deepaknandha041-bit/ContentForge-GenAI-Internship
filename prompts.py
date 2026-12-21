@@ -1,4 +1,4 @@
-"""Reusable prompt templates for ContentForge (Week 2 + Week 3)."""
+"""Reusable prompt templates for ContentForge (Week 2, 3 & 4)."""
 
 from __future__ import annotations
 
@@ -184,6 +184,16 @@ DEFAULT_CALENDAR_DAYS: tuple[str, ...] = (
 
 DEFAULT_BRAND_VOICE = "Professional and informative"
 
+CALENDAR_CONTENT_TYPES: dict[str, str] = {
+    "mixed": 'Vary content "type" across days (for example: "caption", "tweet", "post").',
+    "caption": 'Set content "type" to "caption" for every day and write engaging social media captions.',
+    "tweet": 'Set content "type" to "tweet" for every day and write punchy Twitter/X posts.',
+    "blog_outline": (
+        'Set content "type" to "blog_outline" for every day and write a concise '
+        'blog title plus 3 to 4 short numbered section points inside "text".'
+    ),
+}
+
 BRAND_VOICES: dict[str, str] = {
     "Professional and informative": (
         "Authoritative, clear, polished, and focused on practical insights for professionals."
@@ -242,12 +252,20 @@ def weekly_calendar(
     topics: list[str],
     days: list[str],
     brand_voice: str | None = None,
+    content_type: str = "mixed",
 ) -> str:
     """Build a structured JSON prompt to generate a multi-day content calendar in one request."""
     if not isinstance(topics, (list, tuple)) or not topics:
         raise ValueError("Topics list cannot be empty.")
     if not isinstance(days, (list, tuple)) or not days:
         raise ValueError("Days list cannot be empty.")
+
+    normalized_type = (content_type or "mixed").strip().lower().replace(" ", "_")
+    if normalized_type not in CALENDAR_CONTENT_TYPES:
+        allowed_types = ", ".join(CALENDAR_CONTENT_TYPES)
+        raise ValueError(
+            f"Unsupported content_type '{content_type}'. Choose from: {allowed_types}."
+        )
 
     clean_topics = [_clean_topic(topic) for topic in topics]
     clean_days = []
@@ -262,6 +280,12 @@ def weekly_calendar(
         schedule_lines.append(f"- {day}: {assigned_topic}")
     schedule_text = "\n".join(schedule_lines)
     brand_voice_line = _format_brand_voice_line(brand_voice)
+    type_guideline = CALENDAR_CONTENT_TYPES[normalized_type]
+    length_guideline = (
+        '- Keep "text" structured and concise (under 360 characters), with a short title and numbered outline points.'
+        if normalized_type == "blog_outline"
+        else '- Keep "text" concise (under 240 characters), engaging, and platform-ready.'
+    )
 
     return (
         f"Generate a {len(clean_days)}-day social media content calendar with one JSON "
@@ -272,9 +296,9 @@ def weekly_calendar(
         f"{schedule_text}\n\n"
         "Guidelines:\n"
         f"- Return a JSON array with exactly {len(clean_days)} objects in the same day order.\n"
-        '- Vary content "type" across days (for example: "caption", "tweet", "post").\n'
+        f"- {type_guideline}\n"
         f"{brand_voice_line}"
-        '- Keep "text" concise (under 240 characters), engaging, and platform-ready.\n'
+        f"{length_guideline}\n"
         '- Do not repeat hashtags inside "text"; place 2 to 4 relevant hashtags only in "hashtags".'
     )
 

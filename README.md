@@ -30,14 +30,14 @@ ContentForge helps creators, students, and marketing teams plan and generate soc
 - Implemented `parse_and_validate()` to strip markdown code fences, parse JSON, verify all 5 keys/types, and retry up to **2 times** on malformed output.
 - Added `calendar_storage.py` (`save_calendar`, `load_calendar`, terminal table display) and `regenerate_day(day)` using `calendar.json`.
 
-### Week 4 – Streamlit UI, Evaluation & Guardrails
-- **Streamlit Dashboard (`app.py`):** Clean light-themed web UI (`ContentForge – AI Content Calendar Planner`) with sidebar navigation, topic input, number-of-days selector, brand voice selector, and Classic Week 1–2 tools.
-- **Brand Voice Selection (Stretch Goal):** Supports *Professional and informative*, *Friendly and conversational*, *Educational and beginner-friendly*, and *Creative and engaging* directly inside prompts.
-- **Editable Content Calendar (`st.data_editor`):** Lets users edit `Type`, `Topic`, `Generated Text`, and `Hashtags`, converts edits back to validated 5-key dictionaries, and saves immediately to `calendar.json`.
-- **Single-Day Regeneration:** Every row in the planner has its own **Regenerate** button (`regenerate_day()`) and optional tweak input so only that day updates.
+### Week 4 – Green SaaS Streamlit UI, Evaluation & Guardrails
+- **Modern Green SaaS Dashboard (`app.py` & `.streamlit/config.toml`):** Clean minimalist light theme (`#25834D` primary green, `#F7F9F7` canvas, `#FFFFFF` cards) with 7 sidebar pages: **Overview**, **Content Calendar**, **Generate Content**, **Content History**, **Guardrails**, **Evaluation**, and **Settings**.
+- **Overview Dashboard:** Displays real metrics (`Total Planned Posts`, `Generated Content`, `Unique Topics`, `Guardrail Status`), `Recent Activity` from `history.json`, `Quick Actions`, and `Calendar Preview`.
+- **Content Calendar Editor (`st.data_editor`):** Lets users edit `Type`, `Topic`, `Generated Text`, and `Hashtags`, converts edits back to validated 5-key dictionaries, saves to `calendar.json`, and exports `.json` or `.txt`.
+- **Single-Day Regeneration:** Every day card has its own **Regenerate** button (`regenerate_day()`) and optional tweak input so only that day updates.
+- **Generate Content Studio:** Supports `Brand Voice` selection, `Content Type` selection (`Mixed content`, `Caption`, `Tweet`, `Blog outline`), and a **Single Post Studio** tab that saves to `ContentHistory`.
 - **Input & Output Guardrails (`guardrails.py`):** Word-boundary keyword screening rejects restricted topics before calling Gemini and flags inappropriate generated text/hashtags before saving or exporting.
-- **Calendar Downloads (`st.download_button`):** Exports validated, guardrail-clean calendars as `calendar.json` and readable `content_calendar.txt`.
-- **Automated Evaluation (`eval_prompts.json` & `evaluate.py`):** Runs 9 test cases (8 diverse AI topics + 1 inappropriate-topic guardrail check) and reports PASS/FAIL diagnostics and pass rate.
+- **Interactive Evaluation (`eval_prompts.json` & `evaluate.py`):** Run the 9-case evaluation suite directly from the **Evaluation** page with live progress, PASS/FAIL labels, and saved-calendar validation.
 
 ---
 
@@ -134,17 +134,24 @@ Then open the Local URL printed in the terminal (typically `http://localhost:850
 
 ---
 
-## 7. How to Use Week 4 Features
+## 7. How to Use Week 4 Features (Green SaaS Dashboard)
 
 ### Generate, Edit & Regenerate a Calendar
-1. In **Content Calendar Planner**, enter topics (one per line or comma-separated) or click **Load Sample AI Topics**.
-2. Choose **Number of days** (`1`–`7`) and **Brand voice**.
+1. Open **Generate Content** in the left sidebar, enter topics (one per line) or click **Load Sample AI Topics**.
+2. Choose **Number of Days** (`1`–`7`), **Brand Voice**, and **Content Type** (`Mixed content`, `Caption`, `Tweet`, or `Blog outline`).
 3. Click **Generate Content Calendar**. Topics pass through the input guardrail first, then Gemini generates structured JSON, and the output passes schema + output guardrail checks before saving to `calendar.json`.
-4. Edit **Content Type**, **Topic**, **Generated Text**, or **Hashtags** directly inside the table (`st.data_editor`), then click **Save Calendar Changes**.
-5. Scroll to **3. Regenerate Individual Days** to regenerate a single day (with an optional tweak instruction) without altering the rest of the week.
+4. Open **Content Calendar** to edit `Content Type`, `Topic`, `Generated Text`, or `Hashtags` inside `st.data_editor`, then click **Save Changes**.
+5. Below the table, use **Regenerate Individual Day** (with an optional tweak instruction) to update only one day without altering the rest of the week.
 
 ### Download Calendar JSON
-In **4. Download Validated Calendar**, click **Download calendar.json** (or **Download Readable .txt Calendar**). Downloads are automatically blocked if the calendar fails schema validation or triggers a safety guardrail.
+On the **Content Calendar** page, click **Download JSON** (or **Download .txt**). Exports are automatically disabled if any row fails schema validation or triggers a safety guardrail.
+
+### Explore History, Guardrails, Evaluation & Settings
+- **Overview:** View live metrics calculated from `calendar.json` and `history.json`, recent activity, and quick actions.
+- **Content History:** Search and filter saved captions, tweets, and blog outlines from `history.json`.
+- **Guardrails:** Test input topics and sample outputs safely, inspect active restricted terms, and manage session keywords.
+- **Evaluation:** Click **Run Evaluation** to execute `evaluate.py` across `eval_prompts.json`, or **Validate Saved Calendar** for zero-quota local validation.
+- **Settings:** Inspect Gemini API key status (without exposing secrets), active model name, and default preferences.
 
 ### Guardrail System (`guardrails.py`)
 ContentForge enforces two keyword checks using whole-word regex matching (`\b...\b`, case-insensitive) against `DEFAULT_BANNED_WORDS` so harmless substrings like `"antispam"` or `"scamper"` do not trigger false positives:

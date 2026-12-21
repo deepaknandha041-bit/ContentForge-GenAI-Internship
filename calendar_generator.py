@@ -186,6 +186,7 @@ def generate_calendar(
     topics: list[str],
     days: list[str] | None = None,
     brand_voice: str | None = None,
+    content_type: str = "mixed",
     max_retries: int = DEFAULT_MAX_RETRIES,
     provider: str = DEFAULT_PROVIDER,
     prompt_runner: PromptRunner | None = None,
@@ -196,6 +197,7 @@ def generate_calendar(
         topics: Non-empty list of topics to assign across the requested days.
         days: Non-empty list of day names (defaults to Monday–Sunday).
         brand_voice: Optional brand voice style for generated text.
+        content_type: Desired format ('mixed', 'caption', 'tweet', or 'blog_outline').
         max_retries: Maximum number of automatic JSON-repair retries (default 2).
         provider: LLM provider name (default 'gemini').
         prompt_runner: Optional custom callable for testing without live API calls.
@@ -208,6 +210,7 @@ def generate_calendar(
         topics=list(topics),
         days=target_days,
         brand_voice=brand_voice,
+        content_type=content_type,
     )
 
     return _request_valid_calendar_items(
