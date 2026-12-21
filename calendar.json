@@ -3,55 +3,77 @@
     "day": "Monday",
     "type": "caption",
     "topic": "Artificial Intelligence in Education",
-    "text": "AI is changing how we learn! From smart study apps to personalized lesson plans, technology is helping students understand difficult topics at their own pace. How has AI helped you learn something new?",
+    "text": "Imagine a classroom where every student has a tireless, personalized tutor. That is the magic AI is bringing to education today! How do you think classrooms will change in five years?",
     "hashtags": [
-      "#AIinEducation",
       "#EdTech",
-      "#Learning"
+      "#ArtificialIntelligence",
+      "#FutureOfLearning"
     ]
   },
   {
     "day": "Tuesday",
     "type": "tweet",
     "topic": "Generative AI in Healthcare",
-    "text": "Did you know Generative AI is helping doctors spot diseases earlier and design personalized treatments faster? It's like having a brilliant research assistant working 24/7 to save lives.",
+    "text": "From spotting early anomalies in scans to drafting complex treatment plans in seconds, generative AI is quietly saving lives behind the scenes. What healthcare breakthrough are you hoping to see next?",
     "hashtags": [
       "#HealthTech",
       "#GenerativeAI",
-      "#Healthcare"
+      "#MedTech"
     ]
   },
   {
     "day": "Wednesday",
     "type": "post",
     "topic": "Machine Learning for Beginners",
-    "text": "What is Machine Learning? Think of it like teaching a child to ride a bike. Instead of writing strict rules, we feed computers lots of examples so they can learn from experience and improve on their own.",
+    "text": "Think machine learning is just rocket science? Think of it like teaching a puppy new tricks using treats and repetition. Feed the algorithm data, reward good patterns, and watch it learn!",
     "hashtags": [
       "#MachineLearning",
-      "#BeginnerTech",
+      "#CodingForBeginners",
       "#DataScience"
     ]
   },
   {
     "day": "Thursday",
-    "type": "caption",
+    "type": "tweet",
     "topic": "AI Agents",
-    "text": "Meet AI agents: software helpers that don't just answer questions, but actually complete multi-step tasks for you. From booking trips to organizing your inbox, they make daily life a breeze!",
+    "text": "We are moving from software that simply answers prompts to autonomous AI agents that actually execute entire workflows for us. Are you ready to delegate your first digital assistant task?",
     "hashtags": [
       "#AIAgents",
-      "#Productivity",
+      "#Automation",
       "#FutureOfWork"
     ]
   },
   {
     "day": "Friday",
-    "type": "post",
+    "type": "caption",
     "topic": "Responsible AI",
-    "text": "With great power comes great responsibility! As AI grows, we must ensure it is fair, private, and safe for everyone. Building ethical technology is the key to a trusted digital future.",
+    "text": "With great technological power comes the absolute duty to build it right. Transparency, fairness, and safety aren't just extra features—they are the core foundation of responsible AI.",
     "hashtags": [
       "#ResponsibleAI",
-      "#TechEthics",
+      "#EthicsInTech",
       "#AI"
+    ]
+  },
+  {
+    "day": "Saturday",
+    "type": "post",
+    "topic": "Future of Robotics",
+    "text": "Yesterday's sci-fi movies are quickly becoming today's reality as agile robotics and intelligent systems merge seamlessly into our daily lives. Would you welcome a robot helper in your home?",
+    "hashtags": [
+      "#Robotics",
+      "#Innovation",
+      "#TechTrends"
+    ]
+  },
+  {
+    "day": "Sunday",
+    "type": "caption",
+    "topic": "Data Science Careers",
+    "text": "Uncovering hidden stories buried inside massive mountains of data is the ultimate modern superpower. Ready to transform raw numbers into game-changing insights? Your data journey starts now.",
+    "hashtags": [
+      "#DataScience",
+      "#CareerGoals",
+      "#TechJobs"
     ]
   }
 ]
