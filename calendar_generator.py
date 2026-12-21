@@ -116,7 +116,14 @@ def parse_and_validate(response_text: str) -> list[dict[str, Any]]:
                 raise CalendarValidationError(
                     f"Item {index} field 'hashtags' must contain only non-empty strings."
                 )
-            clean_tags.append(tag.strip())
+            stripped_tag = tag.strip().replace(" ", "")
+            normalized_tag = stripped_tag if stripped_tag.startswith("#") else f"#{stripped_tag}"
+            if normalized_tag == "#":
+                raise CalendarValidationError(
+                    f"Item {index} field 'hashtags' contains an empty '#' tag."
+                )
+            if normalized_tag not in clean_tags:
+                clean_tags.append(normalized_tag)
         normalized["hashtags"] = clean_tags
 
         validated_items.append(normalized)
@@ -178,6 +185,7 @@ def _request_valid_calendar_items(
 def generate_calendar(
     topics: list[str],
     days: list[str] | None = None,
+    brand_voice: str | None = None,
     max_retries: int = DEFAULT_MAX_RETRIES,
     provider: str = DEFAULT_PROVIDER,
     prompt_runner: PromptRunner | None = None,
@@ -187,6 +195,7 @@ def generate_calendar(
     Args:
         topics: Non-empty list of topics to assign across the requested days.
         days: Non-empty list of day names (defaults to Monday–Sunday).
+        brand_voice: Optional brand voice style for generated text.
         max_retries: Maximum number of automatic JSON-repair retries (default 2).
         provider: LLM provider name (default 'gemini').
         prompt_runner: Optional custom callable for testing without live API calls.
@@ -195,7 +204,11 @@ def generate_calendar(
         Validated list of calendar dictionaries (matching the JSON array schema).
     """
     target_days = list(DEFAULT_DAYS) if days is None else list(days)
-    prompt = prompts.weekly_calendar(topics=list(topics), days=target_days)
+    prompt = prompts.weekly_calendar(
+        topics=list(topics),
+        days=target_days,
+        brand_voice=brand_voice,
+    )
 
     return _request_valid_calendar_items(
         initial_prompt=prompt,
@@ -210,6 +223,9 @@ def regenerate_day(
     day: str,
     instruction: str = "",
     topic: str | None = None,
+    brand_voice: str | None = None,
+    calendar: list[dict[str, Any]] | None = None,
+    save: bool = True,
     filepath: str | Path = DEFAULT_CALENDAR_FILE,
     max_retries: int = DEFAULT_MAX_RETRIES,
     provider: str = DEFAULT_PROVIDER,
@@ -221,36 +237,39 @@ def regenerate_day(
         day: Name of the day to regenerate (e.g., 'Wednesday').
         instruction: Optional modification instruction (e.g., 'Make it more engaging').
         topic: Optional replacement topic; keeps the day's existing topic when omitted.
+        brand_voice: Optional brand voice style for the regenerated day.
+        calendar: Optional in-memory calendar list; loads from filepath when omitted.
+        save: When True (default), saves the updated calendar to filepath.
         filepath: Path to calendar.json.
         max_retries: Maximum number of automatic JSON-repair retries (default 2).
         provider: LLM provider name (default 'gemini').
         prompt_runner: Optional custom callable for testing without live API calls.
 
     Returns:
-        The full updated calendar list after saving to calendar.json.
+        The full updated calendar list.
     """
     if not isinstance(day, str) or not day.strip():
         raise ValueError("Day cannot be empty. Please enter a valid day name.")
 
-    calendar = load_calendar(filepath=filepath)
-    if not calendar:
+    source_calendar = load_calendar(filepath=filepath) if calendar is None else list(calendar)
+    if not source_calendar:
         raise CalendarGenerationError(
             "No saved content calendar found. Generate a weekly content calendar first."
         )
 
     normalized_day = day.strip().lower()
     target_index = next(
-        (idx for idx, entry in enumerate(calendar) if entry["day"].strip().lower() == normalized_day),
+        (idx for idx, entry in enumerate(source_calendar) if entry["day"].strip().lower() == normalized_day),
         None,
     )
     if target_index is None:
-        available_days = ", ".join(entry["day"] for entry in calendar)
+        available_days = ", ".join(entry["day"] for entry in source_calendar)
         raise ValueError(
             f"Day '{day.strip()}' was not found in the saved calendar. "
             f"Available days: {available_days}."
         )
 
-    existing_entry = calendar[target_index]
+    existing_entry = source_calendar[target_index]
     target_day = existing_entry["day"]
     target_topic = existing_entry["topic"] if topic is None or not topic.strip() else topic.strip()
 
@@ -259,6 +278,7 @@ def regenerate_day(
         topic=target_topic,
         previous_item=existing_entry,
         instruction=instruction,
+        brand_voice=brand_voice,
     )
 
     items = _request_valid_calendar_items(
@@ -273,7 +293,8 @@ def regenerate_day(
     updated_entry["day"] = target_day
     updated_entry["topic"] = target_topic
 
-    updated_calendar = list(calendar)
+    updated_calendar = list(source_calendar)
     updated_calendar[target_index] = updated_entry
-    save_calendar(updated_calendar, filepath=filepath)
+    if save:
+        save_calendar(updated_calendar, filepath=filepath)
     return updated_calendar

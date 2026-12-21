@@ -182,6 +182,23 @@ DEFAULT_CALENDAR_DAYS: tuple[str, ...] = (
     "Sunday",
 )
 
+DEFAULT_BRAND_VOICE = "Professional and informative"
+
+BRAND_VOICES: dict[str, str] = {
+    "Professional and informative": (
+        "Authoritative, clear, polished, and focused on practical insights for professionals."
+    ),
+    "Friendly and conversational": (
+        "Warm, approachable, relatable, and written like a helpful peer."
+    ),
+    "Educational and beginner-friendly": (
+        "Simple, clear, jargon-free explanations that welcome beginners."
+    ),
+    "Creative and engaging": (
+        "Vivid opening hooks, storytelling energy, and memorable phrasing that invites comments."
+    ),
+}
+
 SAMPLE_WEEKLY_TOPICS: tuple[str, ...] = (
     "Artificial Intelligence in Education",
     "Generative AI in Healthcare",
@@ -212,7 +229,20 @@ _CALENDAR_SCHEMA_BLOCK = (
 )
 
 
-def weekly_calendar(topics: list[str], days: list[str]) -> str:
+def _format_brand_voice_line(brand_voice: str | None) -> str:
+    """Build a brand voice guideline line if a brand voice is provided."""
+    if not brand_voice or not brand_voice.strip():
+        return ""
+    clean_voice = brand_voice.strip()
+    description = BRAND_VOICES.get(clean_voice, clean_voice)
+    return f"- Brand voice ({clean_voice}): {description}\n"
+
+
+def weekly_calendar(
+    topics: list[str],
+    days: list[str],
+    brand_voice: str | None = None,
+) -> str:
     """Build a structured JSON prompt to generate a multi-day content calendar in one request."""
     if not isinstance(topics, (list, tuple)) or not topics:
         raise ValueError("Topics list cannot be empty.")
@@ -231,6 +261,7 @@ def weekly_calendar(topics: list[str], days: list[str]) -> str:
         assigned_topic = clean_topics[index % len(clean_topics)]
         schedule_lines.append(f"- {day}: {assigned_topic}")
     schedule_text = "\n".join(schedule_lines)
+    brand_voice_line = _format_brand_voice_line(brand_voice)
 
     return (
         f"Generate a {len(clean_days)}-day social media content calendar with one JSON "
@@ -242,8 +273,9 @@ def weekly_calendar(topics: list[str], days: list[str]) -> str:
         "Guidelines:\n"
         f"- Return a JSON array with exactly {len(clean_days)} objects in the same day order.\n"
         '- Vary content "type" across days (for example: "caption", "tweet", "post").\n'
-        "- Write concise, engaging, platform-ready text tailored to each day's topic.\n"
-        "- Include 2 to 4 relevant hashtags as strings inside \"hashtags\"."
+        f"{brand_voice_line}"
+        '- Keep "text" concise (under 240 characters), engaging, and platform-ready.\n'
+        '- Do not repeat hashtags inside "text"; place 2 to 4 relevant hashtags only in "hashtags".'
     )
 
 
@@ -252,6 +284,7 @@ def calendar_day_regeneration(
     topic: str,
     previous_item: dict | None = None,
     instruction: str = "",
+    brand_voice: str | None = None,
 ) -> str:
     """Build a structured JSON prompt to regenerate a single calendar day."""
     if not isinstance(day, str) or not day.strip():
@@ -272,6 +305,7 @@ def calendar_day_regeneration(
         if isinstance(instruction, str) and instruction.strip()
         else ""
     )
+    brand_voice_line = _format_brand_voice_line(brand_voice)
 
     return (
         f'Regenerate the social media calendar entry for "{clean_day}" '
@@ -282,6 +316,8 @@ def calendar_day_regeneration(
         f"{instruction_block}\n"
         "Requirements:\n"
         "- Return a JSON array containing exactly 1 object matching the schema above.\n"
+        f"{brand_voice_line}"
+        '- Keep "text" concise (under 240 characters) and do not repeat hashtags inside "text".\n'
         f'- Set "day" to "{clean_day}" and "topic" to "{clean_topic}".'
     )
 

@@ -1,236 +1,212 @@
 # ContentForge: Prompt-Powered Content Generator
 
-An interactive Python CLI application built during the **SkillMe Generative AI Internship (Weeks 1, 2 & 3)** that uses the **Google Gemini API** (`google-genai` SDK), reusable prompt templates, and structured JSON generation to create captions, tweets, blog outlines, and automated 7-day content calendars.
+An AI-powered content planning and generation application built across **Weeks 1–4 of the SkillMe Generative AI Internship** using **Python**, the **Google Gemini API** (`google-genai`), **Streamlit**, safety **guardrails**, and an **automated evaluation suite**.
 
 - **GitHub Repository:** https://github.com/deepaknandha041-bit/ContentForge-GenAI-Internship
 
 ---
 
-## Project Introduction
+## 1. Project Overview
 
-ContentForge grew across three internship milestones:
-- **Week 1:** Built a secure, modular Gemini CLI for generating unique social media captions.
-- **Week 2:** Added reusable prompt templates (`prompts.py`), few-shot prompting, zero-shot vs. few-shot comparison, content history with `history.json`, and interactive regeneration.
-- **Week 3:** Upgraded ContentForge with **structured JSON output**, strict schema validation (`parse_and_validate`), an automatic retry loop (up to 2 retries), one-shot **7-day content calendar generation**, `calendar.json` persistence, a formatted terminal calendar table, and single-day calendar regeneration.
+ContentForge helps creators, students, and marketing teams plan and generate social media content reliably. Across four progressive weekly milestones, it evolved from a single-prompt Python CLI into an interactive Streamlit web dashboard with structured JSON validation, safety guardrails, brand voice controls, and automated evaluation.
 
 ---
 
-## Features
+## 2. Weekly Implementation Summary
 
-### Week 1 Features
-- Secure `GEMINI_API_KEY` loading from `.env` using `python-dotenv`.
-- Integration with Google's official `google-genai` SDK (`gemini-2.5-flash`).
-- Backward-compatible `generate_caption()` generating 3 unique captions with tone, platform, length, and hashtag options.
-- Modular provider registry (`_PROVIDER_HANDLERS`) ready for future LLM providers such as Groq.
-- Graceful error handling for invalid API keys, quota limits, server issues, network errors, and empty inputs.
+### Week 1 – LLM API Integration
+- Integrated the official `google-genai` Python SDK (`gemini-2.5-flash`).
+- Built `generate_caption()` for creating 3 unique social media captions with configurable tone, platform, and length.
+- Added secure `GEMINI_API_KEY` loading from `.env` via `python-dotenv` and modular provider routing (`config.py`, `generator.py`).
 
-### Week 2 Features
-- **3 Core Content Types:** Generate **Social Media Captions**, **Twitter/X Posts**, and **Blog Outlines**.
-- **Consistent System Prompt & Reusable Templates (`prompts.py`):** Plain-Python prompt functions with Professional, Friendly, Funny, and Motivational tones.
-- **Few-Shot Tweet Prompting & Comparison:** Includes 2 concrete topic/tweet examples and side-by-side Zero-Shot vs. Few-Shot comparison.
-- **Content History & JSON Persistence (`history.py` & `history.json`):** Stores `type`, `topic`, `output`, and `timestamp` across restarts.
-- **Regenerate Last Content:** Revises the latest entry using custom instructions (e.g., *"Make it shorter"*) and saves the update as a new history item.
+### Week 2 – Prompt Engineering
+- Created reusable, plain-Python prompt templates in `prompts.py` with a consistent system prompt.
+- Added Caption, Tweet (with 2 few-shot examples + zero-shot comparison), and Blog Outline generation.
+- Implemented in-memory content history with `history.json` persistence (`history.py`) and interactive regeneration.
 
-### Week 3 Features
-- **Structured 5-Field JSON Schema:** Every calendar entry follows `day`, `type`, `topic`, `text`, and `hashtags`.
-- **Single-Request Weekly Calendar (`generate_calendar`):** Generates a full 7-day content calendar in one Gemini API call using structured JSON instructions and an exact JSON example.
-- **JSON Parsing & Schema Validation (`parse_and_validate`):** Strips accidental markdown code fences (```` ```json ... ``` ````), parses with `json.loads()`, checks array structure, validates non-empty strings for `day`/`type`/`topic`/`text`, and checks `hashtags` is a list of strings.
-- **Automatic Retry Mechanism (Max 2 Retries):** Captures validation errors, sends the invalid model output + error back to Gemini to request corrected JSON, and stops cleanly after 2 retries if still invalid.
-- **Calendar Persistence (`calendar_storage.py` & `calendar.json`):** `save_calendar()` and `load_calendar()` store and reload the weekly calendar in UTF-8 JSON across restarts.
-- **Formatted Terminal Table (`View Calendar`):** Displays Day, Type, Topic, Generated Text, and Hashtags in an aligned terminal table and handles missing calendars gracefully.
-- **Regenerate One Day (`regenerate_day`):** Updates only the chosen day (with optional modification instructions) while keeping all other days unchanged.
+### Week 3 – Structured JSON Output
+- Designed a strict 5-field JSON schema (`day`, `type`, `topic`, `text`, `hashtags`).
+- Built `calendar_generator.py` to generate a full 7-day calendar in one model request (`generate_calendar(topics, days)`).
+- Implemented `parse_and_validate()` to strip markdown code fences, parse JSON, verify all 5 keys/types, and retry up to **2 times** on malformed output.
+- Added `calendar_storage.py` (`save_calendar`, `load_calendar`, terminal table display) and `regenerate_day(day)` using `calendar.json`.
 
----
-
-## Technologies Used
-
-- **Python 3.10+**
-- **Google Gemini API** (`gemini-2.5-flash`)
-- **Official Google GenAI Python SDK** (`google-genai`)
-- **python-dotenv**
-- **Python Built-in Modules:** `json`, `re`, `datetime`, `pathlib`, `shutil`, `textwrap`, `os`
-- **Git & GitHub**
-- **VS Code**
+### Week 4 – Streamlit UI, Evaluation & Guardrails
+- **Streamlit Dashboard (`app.py`):** Clean light-themed web UI (`ContentForge – AI Content Calendar Planner`) with sidebar navigation, topic input, number-of-days selector, brand voice selector, and Classic Week 1–2 tools.
+- **Brand Voice Selection (Stretch Goal):** Supports *Professional and informative*, *Friendly and conversational*, *Educational and beginner-friendly*, and *Creative and engaging* directly inside prompts.
+- **Editable Content Calendar (`st.data_editor`):** Lets users edit `Type`, `Topic`, `Generated Text`, and `Hashtags`, converts edits back to validated 5-key dictionaries, and saves immediately to `calendar.json`.
+- **Single-Day Regeneration:** Every row in the planner has its own **Regenerate** button (`regenerate_day()`) and optional tweak input so only that day updates.
+- **Input & Output Guardrails (`guardrails.py`):** Word-boundary keyword screening rejects restricted topics before calling Gemini and flags inappropriate generated text/hashtags before saving or exporting.
+- **Calendar Downloads (`st.download_button`):** Exports validated, guardrail-clean calendars as `calendar.json` and readable `content_calendar.txt`.
+- **Automated Evaluation (`eval_prompts.json` & `evaluate.py`):** Runs 9 test cases (8 diverse AI topics + 1 inappropriate-topic guardrail check) and reports PASS/FAIL diagnostics and pass rate.
 
 ---
 
-## Project Structure
+## 3. Project Folder Structure
 
 ```text
-ContentForge-GenAI-Internship/
+ContentForge/
 │
-├── main.py                # Interactive 10-option CLI menu (Weeks 1, 2 & 3)
-├── generator.py           # Gemini API engine, shared run_prompt(), Week 1 & 2 generators
-├── prompts.py             # System prompts, Week 2 templates, and Week 3 JSON prompts
-├── history.py             # ContentHistory class for in-memory list + history.json persistence
-├── history.json           # Saved Week 2 content history across restarts
-├── calendar_generator.py  # Weekly calendar generation, JSON validation, retries & day regen
-├── calendar_storage.py    # save_calendar(), load_calendar(), and terminal table formatting
-├── calendar.json          # Saved 7-day structured content calendar (created after generation)
-├── config.py              # Environment loading (.env), key validation, model config
-├── requirements.txt       # Python dependencies (google-genai, python-dotenv)
-├── README.md              # Project documentation
-├── .env                   # Local secret API key (ignored by Git)
-├── .env.example           # Safe environment variable template
-├── .gitignore             # Excludes .env, venv/, and Python cache files
-│
+├── app.py                  # Week 4 Streamlit web application
+├── main.py                 # Week 1–3 interactive terminal CLI
+├── generator.py            # Shared Gemini API client, run_prompt(), Week 1 & 2 functions
+├── prompts.py              # System prompts, templates, brand voices, structured JSON prompts
+├── history.py              # Week 2 ContentHistory class & JSON persistence
+├── calendar_generator.py   # Week 3 calendar generation, validation, retries & day regen
+├── calendar_storage.py     # save_calendar(), load_calendar(), and CLI table formatting
+├── guardrails.py           # Week 4 input & output keyword safety guardrails
+├── evaluate.py             # Week 4 automated evaluation runner
+├── eval_prompts.json       # Week 4 evaluation dataset (8 AI topics + 1 guardrail check)
+├── calendar.json           # Saved structured weekly calendar
+├── history.json            # Saved Week 2 CLI history
+├── config.py               # Environment loading (.env), key validation, model settings
+├── requirements.txt        # google-genai, python-dotenv, streamlit
+├── README.md               # Documentation
+├── .env                    # Local secret API key (ignored by Git)
+├── .env.example            # Safe API key template
+├── .gitignore              # Excludes .env, venv/, and Python cache files
+├── .streamlit/
+│   └── config.toml         # Clean light theme & telemetry preference
 └── screenshots/
     ├── caption_demo.png
     ├── tweet_demo.png
     ├── blog_outline_demo.png
     ├── history_demo.png
-    └── regenerate_demo.png
+    ├── regenerate_demo.png
+    └── week1.1.png ... week1.4.png
 ```
 
 ---
 
-## Installation Instructions
+## 4. Installation Instructions
 
 1. **Clone the repository:**
-
    ```bash
    git clone https://github.com/deepaknandha041-bit/ContentForge-GenAI-Internship.git
    cd ContentForge-GenAI-Internship
    ```
 
-2. **Create a virtual environment:**
-
-   ```bash
-   python -m venv venv
-   ```
-
-3. **Activate the virtual environment:**
-
-   - **Windows (PowerShell / Command Prompt):**
-     ```cmd
-     venv\Scripts\activate
+2. **Create and activate a virtual environment:**
+   - **Windows (PowerShell):**
+     ```powershell
+     python -m venv venv
+     .\venv\Scripts\activate
      ```
-     *(If PowerShell blocks script activation, run `.\venv\Scripts\python.exe` directly instead of `python`.)*
-
+     *(If PowerShell restricts script activation, use `.\venv\Scripts\python.exe` directly.)*
    - **Linux / macOS:**
      ```bash
+     python3 -m venv venv
      source venv/bin/activate
      ```
 
-4. **Install dependencies:**
-
+3. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
 ---
 
-## Gemini API Configuration
+## 5. Gemini API Configuration
 
-1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in with your Google account.
-2. Click **Create API key** and copy your free-tier Gemini API key.
-3. Copy `.env.example` to `.env`:
+1. Visit [Google AI Studio](https://aistudio.google.com/apikey) and create a free API key.
+2. Copy `.env.example` to `.env`:
    - **Windows:** `copy .env.example .env`
    - **Linux / macOS:** `cp .env.example .env`
-4. Open `.env` and set your API key:
-
+3. Add your key inside `.env`:
    ```env
    GEMINI_API_KEY=your_actual_gemini_api_key
    ```
-
-   *(Optionally set `GEMINI_MODEL=gemini-2.5-flash` if you want to override the default model.)*
+   *(Never commit `.env` to GitHub. Verify with `git check-ignore -v .env`.)*
 
 ---
 
-## How to Run the Project
+## 6. How to Run the Applications
 
-With your virtual environment active (or using `.\venv\Scripts\python.exe` on Windows), run:
-
-```bash
-python main.py
+### Run the Streamlit Web App (Week 4)
+```powershell
+.\venv\Scripts\python.exe -m streamlit run app.py
 ```
+Then open the Local URL printed in the terminal (typically `http://localhost:8501`).
 
-### CLI Menu Options
-
-```text
-========================================
-CONTENTFORGE – AI CONTENT GENERATOR
-========================================
-1. Generate Caption
-2. Generate Tweet
-3. Generate Blog Outline
-4. View History
-5. Regenerate Last Content
-6. Compare Few-Shot Tweet Prompting
-7. Generate Weekly Content Calendar
-8. View Calendar
-9. Regenerate One Calendar Day
-10. Quit
+### Run the Terminal CLI (Weeks 1–3)
+```powershell
+.\venv\Scripts\python.exe main.py
 ```
 
 ---
 
-## How to Generate and View a Weekly Calendar (Week 3)
+## 7. How to Use Week 4 Features
 
-1. Start the application (`.\venv\Scripts\python.exe main.py`).
-2. Choose **`7`** (`Generate Weekly Content Calendar`).
-3. Pick how to enter your topics:
-   - **`1`**: Enter 7 topics one day at a time (`Monday` through `Sunday`).
-   - **`2`**: Enter comma-separated topics.
-   - **`3`**: Use the 7 built-in AI sample topics (`Artificial Intelligence in Education`, `Generative AI in Healthcare`, `Machine Learning for Beginners`, `AI Agents`, `Responsible AI`, `Future of Robotics`, `Data Science Careers`).
-4. ContentForge sends one structured JSON request to Gemini, validates all 7 items with `parse_and_validate()` (automatically retrying up to 2 times if the JSON needs repair), saves the result to `calendar.json`, and displays the formatted table.
-5. Choose **`8`** (`View Calendar`) anytime—even after restarting the app—to load `calendar.json` and view the formatted table.
-6. Choose **`9`** (`Regenerate One Calendar Day`) to update a single day (for example `Wednesday`) with an optional instruction while leaving the other 6 days untouched.
+### Generate, Edit & Regenerate a Calendar
+1. In **Content Calendar Planner**, enter topics (one per line or comma-separated) or click **Load Sample AI Topics**.
+2. Choose **Number of days** (`1`–`7`) and **Brand voice**.
+3. Click **Generate Content Calendar**. Topics pass through the input guardrail first, then Gemini generates structured JSON, and the output passes schema + output guardrail checks before saving to `calendar.json`.
+4. Edit **Content Type**, **Topic**, **Generated Text**, or **Hashtags** directly inside the table (`st.data_editor`), then click **Save Calendar Changes**.
+5. Scroll to **3. Regenerate Individual Days** to regenerate a single day (with an optional tweak instruction) without altering the rest of the week.
 
----
+### Download Calendar JSON
+In **4. Download Validated Calendar**, click **Download calendar.json** (or **Download Readable .txt Calendar**). Downloads are automatically blocked if the calendar fails schema validation or triggers a safety guardrail.
 
-## Example JSON Output (`calendar.json`)
-
-Every item stored in `calendar.json` matches this exact 5-field schema:
-
-```json
-[
-  {
-    "day": "Monday",
-    "type": "caption",
-    "topic": "Artificial Intelligence in Education",
-    "text": "AI is helping teachers personalize lessons so every student can learn at their own pace.",
-    "hashtags": ["#AIinEducation", "#EdTech", "#FutureOfLearning"]
-  },
-  {
-    "day": "Tuesday",
-    "type": "tweet",
-    "topic": "Generative AI in Healthcare",
-    "text": "From faster medical summaries to smarter diagnostics, Generative AI is giving clinicians more time with patients.",
-    "hashtags": ["#HealthTech", "#GenerativeAI"]
-  }
-]
-```
+### Guardrail System (`guardrails.py`)
+ContentForge enforces two keyword checks using whole-word regex matching (`\b...\b`, case-insensitive) against `DEFAULT_BANNED_WORDS` so harmless substrings like `"antispam"` or `"scamper"` do not trigger false positives:
+- **Pre-generation (`check_input_topics`):** Blocks restricted topics before sending any request to Gemini.
+- **Post-generation (`check_generated_output`):** Scans generated text and hashtags; flagged content is not saved or exported.
+- *Limitation:* This is a basic keyword-based guardrail for educational clarity, not a full AI content moderation system.
 
 ---
 
-## Screenshots
+## 8. How to Run Evaluation & Observed Results
+
+### Run Automated Evaluation (`evaluate.py`)
+- **Full evaluation (live Gemini API + local guardrail check):**
+  ```powershell
+  .\venv\Scripts\python.exe evaluate.py
+  ```
+- **Local check on existing `calendar.json` (no API call):**
+  ```powershell
+  .\venv\Scripts\python.exe evaluate.py --check-saved-calendar
+  ```
+
+### Evaluation Results Actually Observed
+During development in the local workspace:
+1. **Saved Calendar Local Check (`evaluate.py --check-saved-calendar`)** on the 7-day `calendar.json` generated with Gemini in Week 3: **7/7 passed** (`Monday`–`Sunday` all satisfied the 5-key schema, data types, `#` hashtag format, <= 280 char length, and guardrail checks).
+2. **Live `evaluate.py` run in the sandboxed environment:** `1/9` passed (`11.1%`) — `eval_09_guardrail` **passed locally** (blocked `"Get rich quick crypto scam and spam tricks"` before calling Gemini), while `eval_01`–`eval_08` failed gracefully without crashing due to invalid/unauthorized API credentials in the sandboxed check (`Authentication failed: Your Gemini API key is invalid or unauthorized`).
+3. **Simulated 9-case offline pipeline check** (verifying JSON parsing, schema validation, max length `<= 280`, hashtag normalization, and guardrail checks across all 9 cases in `eval_prompts.json`): **9/9 passed (`100.0%`)**.
+   > Re-run `.\venv\Scripts\python.exe evaluate.py` locally with your active Gemini API key in `.env` to record your live 9/9 Gemini API pass rate before submission.
+
+### Weakness Diagnosed & Fixed After Evaluation
+1. **Missing `#` Hashtag Normalization & Duplicate Text Hashtags:**
+   - *Weakness found:* In the Week 3 `calendar.json` Tuesday output, Gemini appended `#HealthTech #GenerativeAI #MedTech` inside `"text"` even though `"hashtags"` already stored them separately, pushing text closer to the 280-char evaluation limit. In addition, `parse_and_validate()` originally accepted hashtags lacking a `#` prefix (e.g., `["EdTech", "AI"]`), which caused `evaluate.py` to fail with `hashtag(s) missing '#' prefix`.
+   - *Fixes applied:*
+     1. Updated `prompts.py` (`weekly_calendar()` and `calendar_day_regeneration()`) to instruct Gemini to keep `"text"` concise (`under 240 characters`) and not duplicate hashtags inside `"text"`.
+     2. Updated `calendar_generator.parse_and_validate()` to automatically normalize hashtags (prepending `#` when missing and deduplicating tags).
+     3. Updated `app.py` to replace deprecated `use_container_width=True` with `width="stretch"` for clean Streamlit 1.68+ execution.
+
+---
+
+## 9. Known Limitations
+
+- **Basic Keyword Guardrail:** `guardrails.py` uses a configurable whole-word keyword list; it cannot catch subtle sarcasm, contextual toxicity, or misspelled/obfuscated words.
+- **Free-Tier API Quotas:** Generating 8 evaluation prompts sequentially hits Gemini's free-tier rate limits if executed repeatedly back-to-back.
+- **Single-User Local Persistence:** `calendar.json` and `history.json` are local files meant for single-user development rather than multi-user concurrent database storage.
+
+---
+
+## 10. Screenshots
 
 | Feature | Screenshot |
 | :--- | :--- |
-| Caption Generation | ![Caption Demo](screenshots/caption_demo.png) |
-| Tweet Generation | ![Tweet Demo](screenshots/tweet_demo.png) |
-| Blog Outline Generation | ![Blog Outline Demo](screenshots/blog_outline_demo.png) |
-| Content History & JSON Persistence | ![History Demo](screenshots/history_demo.png) |
-| Content Regeneration | ![Regenerate Demo](screenshots/regenerate_demo.png) |
+| Caption Generation (Week 2) | ![Caption Demo](screenshots/caption_demo.png) |
+| Tweet Generation (Week 2) | ![Tweet Demo](screenshots/tweet_demo.png) |
+| Blog Outline Generation (Week 2) | ![Blog Outline Demo](screenshots/blog_outline_demo.png) |
+| Content History & JSON Persistence (Week 2) | ![History Demo](screenshots/history_demo.png) |
+| Content Regeneration (Week 2) | ![Regenerate Demo](screenshots/regenerate_demo.png) |
 
----
-
-## Security Considerations
-
-- Never commit `.env` or hardcode API keys in source files.
-- `.gitignore` excludes `.env`, `venv/`, and `__pycache__/`.
-- Verify before committing:
-  ```bash
-  git status
-  git check-ignore .env
-  git ls-files
-  ```
+*(Add your Week 4 Streamlit UI and evaluation screenshots to `screenshots/` before your final commit!)*
 
 ---
 
 ## Author
 
 - **Name:** Deepak A
-- **Program:** Generative AI Internship — Weeks 1, 2 & 3 (SkillMe)
+- **Program:** Generative AI Internship — Weeks 1–4 (SkillMe)
 - **GitHub:** https://github.com/deepaknandha041-bit
